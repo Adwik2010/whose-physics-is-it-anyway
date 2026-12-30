@@ -1,0 +1,23 @@
+Independent write experiments with an insufficient cap under the simulator 0.2708192040014181
+Repeated rr values 12
+Unique candidate gap second moments 24
+All rows match one-at-a-time predictions.
+natural by true weight
+(0, 0.25) 1 8
+(0.25, 0.35) 1 8
+(0.35, 1) 18 44
+guarantee at common cap 0 of 60
+clean by true weight
+(0, 0.25) 0 8
+(0.25, 0.35) 5 8
+(0.35, 1) 44 44
+guarantee at common cap 43 of 60
+leak by true weight
+(0, 0.25) 1 8
+(0.25, 0.35) 7 8
+(0.35, 1) 44 44
+guarantee at common cap 43 of 60
+gained and lost positive calls 30 1
+within-block net changes [4, -1, 1, 3, 3, 3, 1, 5, 1, 3, 3, 3]
+direction 0 transition error and slope 0.844350912981512 0.17651855478825057
+direction 1 transition error and slope 1.1183819818472303 -0.045281470021524155

@@ -1,0 +1,361 @@
+\documentclass{article}
+\usepackage{iclr2027_conference,times}
+\input{math_commands.tex}
+\usepackage{graphicx,booktabs,microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\hypersetup{pdfauthor={},pdftitle={Whose Physics Is It Anyway?}}
+\title{Whose Physics Is It Anyway?\\Attributing a Rebound in Stitched Models}
+\author{Anonymous authors}
+%\iclrfinalcopy
+\makeatletter
+\let\tablebody\@@input
+\makeatother
+\newcommand{\rms}{\operatorname{RMS}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A stitched predictor can use a donor's encoding of a collision while ignoring the rebound that the donor computed. Can an exchange of internal predictions tell the difference? For two observed responses, a constant convex mixture and bounded leakage and error, we derive the exact set of donor weights consistent with an observation. In 12 trained model blocks with constructed routing, exchanging a response excluded zero donor weight in 49 of 60 positive cases, up from 20 without intervention. Only 43 exchanges separated the hypotheses for every allowed error. Across six new calibrations, the intervals covered all 270 in-range cases but only 34 of 270 at higher speeds. An edit can also violate the leakage model while passing every feasibility check. We give an abstention rule and a benchmark for testing the assumptions needed to attribute a prediction.
+\end{abstract}
+
+\section{One rebound, two calculations}
+A ball hits a wall. Two frozen predictors see the same incoming speed and a code for an earlier impact. The donor computes a rebound \(D\). The receiver reads the donor's code through a learned map and computes its own rebound \(L\). A prediction can depend entirely on that code even when the coefficient \(\alpha\) on the donor's \emph{response} is zero. We ask whether \(\alpha>0\).
+
+An experimenter replaces \(D\) with a different prediction \(D'\) and observes the final speed. Figure~\ref{fig:circuits} shows why even a large response to the edit can be inconclusive. If a quarter of the replacement enters the local input, a selector that reads only that input can reproduce every output of a clean quarter-weight mixture. Both circuits can use the same downstream physics.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/circuits.pdf}
+\caption{Two circuits give the same decoder input for every \(D',L\). The red arrow changes the delivered local response to \(L'=L+.25(D'-L)\). In B, the donor head has zero selector weight even though its replacement affects the output through leakage.}
+\label{fig:circuits}
+\end{figure}
+
+\noindent\emph{Research status.} AI-generated working draft for human review. The template header is illustrative. No conference submission has been made.
+\clearpage
+\section{When can a write resolve the source?}
+For each case we observe arrays \(D'\), the intended local values \(L\), and decoded normal speeds \(y\), all in the same units. In a natural observation \(D'=D\). A write replaces \(D\) after computation. Assume fixed \(\alpha\in[0,1]\), a single leakage fraction \(\lambda\in[0,\Lambda]\) throughout this case, and no other path from the write to the output except through the allowed error. The measurement model is
+\begin{equation}
+ L'=L+\lambda(D'-L),\qquad
+ y=\alpha D'+(1-\alpha)L'+e=L+b(D'-L)+e,\quad
+ b=\alpha+(1-\alpha)\lambda .
+ \label{eq:model}
+\end{equation}
+We require \(\rms(e)\leq\tau\), with no independence or zero-mean assumption. A nonlinear decoder is allowed only to the extent that its discrepancy fits this budget. Angled brackets denote a mean over entries in one case, including both settings of the receiving surface.
+
+\paragraph{Three different questions.}
+Set \(x=D'-L\), \(r=y-L\) and \(g=\sqrt{\avg{x^2}}\). For \(g>0\), let \(b_*=\avg{xr}/g^2\) be the unconstrained projection. Our \emph{point estimate} \(\widehat\alpha=\min(1,\max(0,b_*))\) targets the effective mixture \(b\) and can be biased for \(\alpha\). To ask whether this \emph{observation} rules out zero, form
+\begin{equation}
+ B=[b_*-R,b_*+R]\cap[0,1],\qquad
+ R^2=\frac{\tau^2-\avg{(r-b_*x)^2}}{g^2}.
+ \label{eq:radius}
+\end{equation}
+A negative squared radius or empty intersection means \emph{incompatible}. Otherwise write \(B=[l,h]\). For \(\Lambda<1\), the sharp set of possible donor weights is
+\begin{equation}
+ A=\left[\max\{0,(l-\Lambda)/(1-\Lambda)\},\,h\right].
+ \label{eq:interval}
+\end{equation}
+If \(\Lambda=1\), use \([0,h]\). If \(g=0\), all weights fit when \(\rms(r)\leq\tau\) and none fit otherwise. We report positive evidence only for a feasible lower endpoint above \(10^{-10}\).
+
+\paragraph{Separation before seeing the outcome.}
+For a specified alternative \(a>0\), zero and \(a\) yield disjoint sets of observations for \emph{all} admissible errors and leaks exactly when
+\begin{equation}
+                 \boxed{\max(0,a-\Lambda)\,g>2\tau.}
+ \label{eq:separation}
+\end{equation}
+The closest noiseless predictions have coefficients in \([0,\Lambda]\) and \([a,a+(1-a)\Lambda]\). Their minimum RMS distance is the left side. If it is at most \(2\tau\), the midpoint fits both. Otherwise the triangle inequality precludes overlap. Failure of this design test leaves some observations ambiguous. A particular \(y\) may still rule out zero (Figure~\ref{fig:gap}). Appendix~\ref{app:proof} proves sharpness.
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/separation.pdf}
+\caption{A. The gap must exceed the curve \(2\tau/(a-\Lambda)\). No finite gap suffices at \(a\leq\Lambda\), shaded for the two curves with cap .25. B. A possible effective coefficient in the shaded range admits zero donor weight. An empty \(B\) rejects the assumed measurement model.}
+\label{fig:gap}
+\end{figure}
+\clearpage
+\section{An exchange between learned rebound predictors}
+\label{sec:design}
+\paragraph{What is learned.}
+For an earlier impact at speed \(s\) and restitution \(q\), the history is \(H=(s,qs,\xi_1,\xi_2)\) with two independent distractors. A new launch sets inward speed \(u\), tangential speed \(t\) and contact flag \(c\). At contact the two worlds share the normal law \(qu\) but retain .65 and .95 of \(t\), respectively. Without contact both return \((-u,t)\). The sensor format is identical. All synthetic velocities are in simulator units.
+
+Each world learns a history encoder and a two-velocity head independently. We freeze both. A ridge map fits the receiver's codes from donor codes on 4,096 paired \emph{free} steps. The current laws agree on these steps, but histories still contain diagnostic rebounds. At test only the donor encoder sees \(H\). The donor head yields \(D\) and the mapped code enters the receiver head to yield \(L\), both at the current query. A third, independently trained contact model acts as decoder. A regression maps the selected normal speed and incident sensor to its reference material dial, and the model predicts both velocities. The recorded outcome is its final normal prediction \(y\). Appendix~\ref{app:models} details the fits.
+
+\paragraph{What is constructed.}
+Each of 12 test blocks uses fresh training and 512 pairs of contact queries with \(u\in[.4,1]\). Within a pair, only the prior rebound changes, with \(q=.5\pm d\) and \(d\) uniform on \([.10,.225]\), in gaps left out of training. We swap the cached \(D\)'s between twins and leave the intended \(L\)'s in place. One case contains \(512\times2\times2\) readings over twins and surfaces. We plant zero and five independent uniform weights in \([.01,.99]\) per block. Each weight recurs under natural observation, a clean swap and a swap with a fresh constant leakage drawn uniformly on \([0,.25]\). The selector is imposed by the experimenter. No result estimates a naturally learned selector.
+
+\paragraph{What is available for calibration.}
+An instrumented local input reveals the delivered value for 32 calibration writes. The largest inferred fraction, rounded up to .01, gives \(\Lambda=.25\) for \emph{all} writes, including clean ones. Natural observations use zero. Six other decoders each supply five RMS errors on fresh batches with known requested speed \(qu\), \(q\) uniform on \([.25,.75]\). The largest error plus .002 gives \(\tau=.0120234\) to seven decimals. Each shuffled record gives the estimator a mode and three moments (\(\avg{x^2},\avg{xr},\avg{r^2}\)). Labels are withheld until scoring. Repeated moments can expose related rows, so we also check every prediction in isolation. The estimator uses no selector labels or test taps. We release the prediction files and their keys.
+
+\paragraph{Observed and guaranteed decisions.}
+Table~\ref{tab:first} counts all cases, including failures. Clean swaps gain 30 positive decisions and lose one relative to natural observations. Higher leakage can inflate the point estimate yet make zero harder to sustain under the same cap. No zero case gave a positive decision. All eight error overruns occurred on one model, with seven incompatible observations. The remaining feasible observation concealed a failed budget.
+\begin{table}[h]
+\caption{One calibration, 12 model blocks. Mean absolute point error (MAE), positive decisions and design separations (Eq.~\ref{eq:separation}) concern the same 60 nonzero weights. Empty sets are counted separately for positive and zero weights. No nonempty set excluded the planted weight.}
+\label{tab:first}
+\centering
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Observation & MAE & Positive & Separated & Empty / 60 & Empty / 12\\
+\midrule
+\tablebody{tables/initial}
+\bottomrule
+\end{tabular}
+\end{table}
+\clearpage
+\section{Weak effects and the cost of calibration}
+\paragraph{Near the leakage cap.}
+A second label-withheld test uses the same frozen limits and 12 fresh blocks. Figure~\ref{fig:near} shows all six weights. Clean swaps exclude zero in \textbf{0 of 12} blocks at .275 and \textbf{11 of 12} at .30. At .275 the universal condition requires \(g>.962\) to three decimals, twice the required gap at .30. At .25 a clean swap and a maximally leaky zero have identical moments in every block. All 288 sets contain their planted weight. Even at .30, none of the 12 clean swaps guarantees separation.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/boundary.pdf}
+\caption{Blocks excluding zero out of the same 12 per cell. A random leak is uniform on \([0,.25]\) and the maximum is .25. A leak can increase detections because under the zero hypothesis the effective weight cannot exceed .25. Each column reuses the fitted models.}
+\label{fig:near}
+\end{figure}
+
+\paragraph{Repeat the entire calibration.}
+A follow-up repeats the 32 writes and six calibration decoder fits from scratch in each of six disjoint splits. Each split trains three other test decoders with fresh history models. Calibration uses independent draws of incident speeds, tangent velocities and material coefficients. Test pairs use the two held-out coefficient bands. The second speed range deliberately leaves the training support of the contact decoder. At each speed we cross five weights \(\{0,.20,.30,.50,1\}\) with the three observation modes in Section~\ref{sec:design}. The same 15 cases per decoder are rescored for each padding on the calibration maximum. Table~\ref{tab:cal} reports empirical coverage, counting an empty set as a miss.
+
+\begin{table}[h]
+\caption{Sensitivity to padding in velocity units. Per row, 18 test decoders share six calibrations. Covered, empty and over-budget counts use all 270 cases. Worst is the lowest coverage count among decoders (out of 15). Positive counts use 216 nonzero cases. None of 54 zeros gave a positive in any row.}
+\label{tab:cal}
+\centering
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Speed & Padding & Covered & Worst & Empty & Over budget & Positive\\
+\midrule
+\tablebody{tables/sensitivity}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent At \(u\in[.4,1]\), .002 padding restores coverage on these splits. Raising it to .010 reduces detections from 130 to 96. At \(u\in[1,1.16]\), .002 padding leaves \textbf{15 of 18 decoders with zero coverage}. Of 74 cases meeting the nominal gap condition, only ten also meet the actual limits. Appendix~\ref{app:cal} gives every decoder. Increasing the gap between candidates cannot repair a failed error assumption.
+
+Three of six calibrated leakage caps fell below the generator's .25 upper endpoint. All sampled constant leaks happened to stay within their assigned caps. For 32 independent uniform draws a rounded maximum misses the endpoint with probability \(.96^{32}\simeq .271\). Even perfect held-out coverage would supply no hard bound on an unobserved write.
+\clearpage
+\section{A compatible interval can hide a different mechanism}
+The sharp set in Eq.~\ref{eq:interval} depends on a common affine path. We deliberately apply the unchanged estimator outside that model on the new splits. The simulator checks the delivered local values directly, including equality with \(L\) on a clean write. This is an internal implementation check. In a learned system one would need separate evidence that the edit has the intended effect on all relevant paths.
+
+\paragraph{Changing the write.}
+First let \(L'_i=L_i+\lambda_i(D'_i-L_i)\) with independent uniform fractions on \([0,.25]\) for each twin entry, shared between surfaces. Next add a fraction of the \emph{increment}, \(L'=L+.25(D'-D)\). The first intervention varies the effective slope. The second differs from value leakage by \(.25(L-D)\), often small because the two learned heads already agree. In both cases we omit the redundant \(\alpha=1\) control in Table~\ref{tab:depart} since the local input is unused. Finally, let the selector itself be \(\alpha(u)=[1+\exp\{-20(u-.7)\}]^{-1}\) with a clean swap. There is then no fixed weight to cover.
+\begin{table}[h]
+\caption{Misuse of the constant-weight procedure with .002 padding. Each speed uses the same 18 decoders. Counts are cases tested, cases with nonempty sets, and cases whose returned lower endpoint exceeds zero. The guarantee does not apply to these misspecified models.}
+\label{tab:depart}
+\centering
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{In range} &\multicolumn{3}{c}{Faster}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Departure & Cases & Fit & Positive & Cases & Fit & Positive\\
+\midrule
+\tablebody{tables/departures}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Of the 36 in-range varying-fraction cases satisfying both the pointwise cap and RMS budget, 20 were incompatible. All 72 in-range increment cases fit. Removing the padding produces two false positive decisions among 18 in-range increment cases with zero donor weight. Both share one calibration split with cap .23, below the injected .25. This confounds cap error with the change of mechanism. The gate is almost constant at higher speeds, where the decoder also often fails. Its two feasible cases there cannot validate a scalar selector.
+
+\paragraph{Can more edits rescue attribution?}
+A separate analytic control exposes three candidate impulses, the donor calculation, a local calculation on the donor code and an independent copy of the true impulse. All agree naturally. Seven fixed circuits route them differently. With the other inputs held at their original values, a donor write can change four circuits. A median of three, for example, ignores one changed input yet responds on other backgrounds. Attribution therefore requires specifying which other inputs remain fixed.
+
+Over 20 paired simulation blocks, an illustrative factorial rule using all eight on/off write combinations and two friction settings detects 40 of 80 positive circuit-blocks. It misses all 20 with weight .02, abstains on all 20 with weight .08 and rejects all 60 negatives. Falsely asserting isolation under .25 leakage yields 40 false positives out of 60 negatives. With isolation unverified, the rule abstains on all 140 cases. Even the full factorial transcript then agrees exactly between the clean mixture and the leaky local circuit in Figure~\ref{fig:circuits}. Appendix~\ref{app:wires} gives the rule and the observation-only impossibility argument. The seven circuits form a fixed challenge, with no implied frequency in trained networks.
+\clearpage
+\section{What can transfer without donor response use?}
+\label{sec:budget}
+\subsection{Holding the information budget fixed}
+Consider a rowwise prediction \(f(X)\) that sees only the current query \(X=(u,t,c)\). For twin targets \(u(.5\pm d)\), its average squared error is
+\begin{equation}
+ \tfrac12\sum_{\sigma\in\{-1,1\}}\big(f(X)-u(.5+\sigma d)\big)^2
+       =(f(X)-.5u)^2+u^2d^2 .
+\end{equation}
+The exact no-history floor is \(F=\avg{u^2d^2}\), attained by \(.5u\). It applies when the two rows cannot be distinguished by index, history or other batch information. Division of the earlier speeds recovers \(q\).
+
+Across 20 independently trained blocks, each with 2,048 fresh pairs at \(u\in[.4,1.8]\), mean \(F\) is .03790 squared velocity units. With fixed ridge, the trained bridge averages .00914 of \(F\), versus 1.967 after permuting codes. This establishes access to the earlier impact. Table~\ref{tab:history} tests whether training is needed to make the information usable.
+
+\begin{table}[h]
+\caption{Mean of blockwise normal MSE divided by \(F\), lower is better. The first four columns vary the number of paired codes with generalized cross-validation (GCV). Fixed uses 4,096 pairs and ridge \(10^{-6}\). Width 12 gives identical encoder architecture and 156 fitted affine coefficients. Width 128 permits 1,548. A dash marks an untested combination.}
+\label{tab:history}
+\centering
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Features, width & 32 & 128 & 512 & 4,096 & Fixed\\
+\midrule
+\tablebody{tables/history}
+\bottomrule
+\end{tabular}
+\end{table}
+
+The trained code has lower mean error than both equal-width random controls at every budget. Against the wider biased map, the mean difference at 32 pairs is \(-.0140\) (16 of 20 wins, adjusted sign-test \(p=.0236\)). By 128 pairs that map has lower mean error. At fixed ridge the trained minus wide biased difference is \(+.00191\) (7 wins, adjusted \(p=.263\)). The trained model has a small-sample advantage in this comparison. These results leave open how each code represents the law. Appendix~\ref{app:models} gives the four planned contrasts and their uncertainty.
+
+\subsection{Crossing restitution with friction}
+Now let world A supply restitution \(e\) and world B supply friction \(\mu\) at a plane. With unit mass, outgoing normal speed \(n\), normal impulse \(J\) and outgoing tangent \(T\), the hybrid target is
+\begin{equation}
+ n=eu,\quad J=u+n,\quad T=\operatorname{sign}(t)\max\{|t|-\mu J,0\}.
+ \label{eq:physical}
+\end{equation}
+With positive friction, changing restitution changes the tangent when at least one impact slides. A common reference material has an adjustable restitution dial. Both worlds agree on a reference frictionless surface with that material. Only those 2,048 paired scenes calibrate the maps. At test, two donor materials and two receiver surfaces give four assignments per scene. These are known input ports. The experiment measures how the hybrid reacts to label changes.
+
+A staged network passes either one or 16 features to the normal readout and gives its tangent head the features and velocity and surface sensors. A flat control puts all inputs before the cut. We compare hidden ridge matching, an exact normal correction, a learned feature shift followed by correction, and output-only replay. Replay maps the donor's speed to the dial and runs the receiver once with the requested surface. It uses no hidden state, but requires editable inputs and a calibrated dial.
+\clearpage
+\section{Small errors can hide a missed interaction}
+For each of 20 paired blocks, evaluate 512 joint scenes in both donor directions. A pass requires parent and hybrid normal and tangent RMSE at most .03, relative RMS errors at most .30 on each port's velocity changes, and at most .50 on the material-induced change of tangent. Each parent is checked as donor under its two material settings with its surface fixed at the first nonreference value. Only the hybrid is scored on all four cells. Both directions must pass. Table~\ref{tab:contact} shows that output replay can match a successful stitch. Flat ridge lacks a route for receiver surface changes. Its failure is built into the choice of cut.
+
+\begin{table}[h]
+\caption{Mean normal and tangent RMSE in velocity units. Couple and Mix are relative RMS errors on the material effect on tangent and the mixed difference. Pass and Add count passing blocks out of 20 before and after removing the predicted interaction. Widths are scalar, wide (16) and flat (16).}
+\label{tab:contact}
+\centering
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Cut & Method & Normal & Tangent & Couple & Mix & Pass & Add\\
+\midrule
+\tablebody{tables/contacts}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{A control with zero interaction.}
+For tangent predictions over the four assignments define \(C=T_{11}-T_{10}-T_{01}+T_{00}\). Project each prediction grid onto its row plus column means minus the grand mean. This removes \(C\) exactly. Scalar ridge and wide replay still pass 19 of 20 blocks each. Thus the original gates tolerate a completely missing interaction. This post hoc control uses all four predictions jointly.
+
+\paragraph{A direct test on fresh blocks.}
+For wide shift in 16 new training blocks, relative RMS error on \(C\) averages .609. The paired difference from correction alone is \(-.117\), with a 95\% block-bootstrap interval \([-.165,-.073]\). Relative to output replay the difference is \(+.0072\) \([.0012,.0131]\). Table~\ref{tab:mix} disaggregates this average. When the contact switches between sliding and sticking, the mean signed slope is only \textbf{.066}. In the reverse direction it is slightly negative. Small tangent errors conceal a failure to follow the change in contact regime.
+
+\begin{table}[h]
+\caption{Wide shift on 16 blocks, 2,048 shared scenes per block. Counts sum over scenes within each donor-to-receiver direction. Entries average blockwise tangent RMSE, RMS of true \(C\), RMSE of \(C\), its ratio to the true RMS, and slope \(\avg{C\widehat C}/\avg{C^2}\). All three absolute columns use velocity units. Ratios and slopes are undefined when every cell sticks.}
+\label{tab:mix}
+\centering
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Path & Regime & Scenes & Tangent & True RMS & Error & Ratio & Slope\\
+\midrule
+\tablebody{tables/shifts}
+\bottomrule
+\end{tabular}
+\end{table}
+\clearpage
+\section{Nine measured balls test history use only}
+We use the five earlier nominal 5 m/s impacts of each of nine full sliotars (hurling balls) to predict five later nominal 20 m/s rebounds from a steel plate \citep{balls,kiernan}. Actual incident speed times measured restitution gives rebound speed. Each ball is one unit. Table~\ref{tab:balls} compares the frozen bridge with a fixed coefficient .5 and two leave-one-ball-out methods. The adjusted bridge adds the mean coefficient residual from the other eight balls. The linear model fits their mean high-speed coefficients from their mean low-speed coefficients.
+
+\begin{table}[h]
+\caption{Mean signed prediction minus measurement per ball (m/s) and pooled RMSE (m/s). The last column gives matched bridge MSE minus the mean MSE using each of the other eight histories (\(\mathrm{m}^2/\mathrm{s}^2\)). Negative values favor matching. Adjusted and Linear use other balls' high-speed labels.}
+\label{tab:balls}
+\centering
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Ball & Frozen & Fixed .5 & Adjusted & Linear & MSE change\\
+\midrule
+\tablebody{tables/balls}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Matched histories help on seven balls, with mean MSE change \(-1.160\,\mathrm{m}^2/\mathrm{s}^2\). The frozen bridge overpredicts every ball and loses to the fixed coefficient. After calibration it still trails the linear fit. The folds overlap and the sample is small. Nothing here identifies a physical route.
+
+\section{Relation to prior work and scope}
+\citet{li} stitch world models for planning within environments using a learned splice and output projection. Their Wall result changes with cut and direction. This measures whether a trained interface can support planning. \citet{smith} show that stitches can exploit correlated cues and solve a changed task. Here calibration on agreeing states still exposes diagnostic histories or a material dial. Even excellent performance after the switch leaves several possible computations.
+
+Inferring properties for new launches \citep{zheng}, comparing elasticity and friction through messages \citep{kaszynski} and composing dynamical systems through specified interfaces \citep{neary} each motivate parts of this design. Representation similarity \citep{kornblith} has a different target. Work on misleading patches \citep{makelov}, transport of edits \citep{zaghw}, failed causal abstractions \citep{meloux} and incomplete candidate families \citep{khanzadeh} highlights why the edit and the set of alternatives matter. Our narrow contribution is a computable boundary for one response-use question under uncertain delivery, plus tests of where its assumptions fail.
+
+\paragraph{Practical decision.}
+First justify the candidate paths, fixed selector, delivered write and decoder budget in the intended operating range. Without that evidence, abstain. With it, distinguish an empty set from a set containing zero, and report the entire interval. These small one-step models omit perception from video, spin and multistep dynamics. They do not locate a physical law in an unrestricted world model or establish a universal representation.
+\clearpage
+\subsection*{AI use statement}
+The human requester proposed worlds with conflicting laws, stitching on agreement cases and testing on disagreements. AI agents developed and revised the specific research questions, searched literature, designed the experiments, derived the arguments, implemented the simulators and estimators, executed and checked experiments, analyzed the results, reviewed drafts, wrote the manuscript and prepared the figures, references and typesetting. Independent agent checks share software and may share errors. No human verification, primary human authorship, external preregistration or independent human replication is claimed. Human intellectual leadership, validation and writing remain necessary before any submission.
+
+\subsection*{Reproducibility statement}
+The accompanying benchmark includes NumPy training code, simulation and scoring protocols, per-block records, measured-data attribution, tests and the data used in the figures and tables. Appendix~\ref{app:proof} gives the interval argument, Appendix~\ref{app:models} the training and comparisons, Appendix~\ref{app:cal} the repeated calibration and Appendix~\ref{app:wires} the analytic controls. Development runs informed thresholds. The added panels are follow-ups, separate from the original comparisons.
+
+\bibliography{references}
+\bibliographystyle{iclr2027_conference}
+\appendix
+
+\section{What the interval identifies}
+\label{app:proof}
+For \(g>0\), the residual at the unconstrained minimizer is orthogonal to \(x\). It follows that
+\[
+ \avg{(r-bx)^2}=\avg{(r-b_*x)^2}+g^2(b-b_*)^2.
+\]
+Intersecting this sublevel set with the allowed coefficients gives Eq.~\ref{eq:radius}. For any proposed \(\alpha\), the attainable effective coefficients form the entire segment \([\alpha,\alpha+(1-\alpha)\Lambda]\). This segment intersects \([l,h]\) exactly if \(\alpha\leq h\) and \(\alpha+(1-\alpha)\Lambda\geq l\), proving Eq.~\ref{eq:interval}. For any intersection point \(b\), take \(\lambda=(b-\alpha)/(1-\alpha)\) if \(\alpha<1\) and zero otherwise. The residual \(r-bx\) realizes the observation. This proves sharpness relative to the stated error ball. The profile allows different nuisance values under competing hypotheses. Sharing one leak across experiments, observing the delivered local value or specifying a decoder can shrink the set.
+
+\paragraph{Boundary cases.}
+At \(g=0\) the two candidate arrays coincide and the output cannot distinguish weights. The reported point value .5 in this case is a convention. At equality in Eq.~\ref{eq:separation} the midpoint still belongs to both sets. For \(a\leq\Lambda\), leakage alone can give the two hypotheses a common effective coefficient even at \(\tau=0\). A practical threshold of \(10^{-10}\) for reporting a positive lower endpoint has no role in the mathematical result.
+
+\paragraph{Where the sufficient statistics stop being sufficient.}
+Suppose leakage is instead independently bounded per observation, with one reading per fraction. If \(\alpha\) is fixed, the smallest possible squared RMS error becomes
+\[
+  \frac{1}{N}\sum_i
+  \min_{\alpha\leq b_i\leq\alpha+(1-\alpha)\Lambda}(r_i-b_i x_i)^2 .
+\]
+Each term is a clipped scalar projection, so a global fit to three moments generally loses information. If two surfaces share a fraction, minimize their combined squared residual inside the sum. For increment leakage the extra vector is \(D'-D\) and the residual is \(r-\alpha x-(1-\alpha)\lambda(D'-D)\). These describe different feasible sets. Table~\ref{tab:depart} deliberately tests the original solver without extending it to either case.
+
+\paragraph{Good estimates despite nonidentification.}
+In a separate 16-block panel, choose the nearest of \(\{0,.25,1\}\) to the projection, breaking ties toward the smaller value. Natural observations recover 43 of 48 in-range labels, clean swaps 48 and swaps with unreported .25 leakage 32. With \(\tau=.02\) and zero leakage, the natural prediction sets for 0 and .25 still overlap in all 16 blocks. The point estimator benefits from the particular decoder and the known menu. The guarantee ranges over every allowed error.
+
+\section{Training, comparisons and units}
+\label{app:models}
+\paragraph{History.}
+Independently draw \(s,u\) uniformly on \([.4,1.8]\), \(t,\xi_1,\xi_2\) on \([-1,1]\) and \(c\) as a fair bit. Draw \(q\) uniformly from one of three equiprobable bands \([.10,.25]\), \([.425,.575]\) and \([.75,.90]\). The history network is \(4\to32\to12\), the head \(15\to48\to32\to2\), with tanh activations and linear outputs for velocities. Each parent uses 2,200 Adam steps on independent batches of 128 and squared errors in both velocities. No loss supervises \(q\). After fitting, only the donor code reaches the mapped receiver. Pair members at test share all inputs except the earlier outgoing speed. Repeating the experiment at the contact decoder's speed range changes the current query distribution.
+
+Random 12-dimensional features use the same architecture and initial weight law, with zero offsets or independent Gaussian offsets of standard deviation .5. The two 128-dimensional controls share a one-layer tanh weight matrix, varying only the offsets. Fixed ridge penalizes squared weight norm with an unpenalized intercept. GCV centers and divides the input by its pooled RMS. It minimizes mean squared code residual divided by \((1-\mathrm{df}/n)^2\), counting the intercept, over penalties \(10^{-8},10^{-6},10^{-4},10^{-2},.1,1\). The sample sizes are nested. No evaluation outcome selects the penalty.
+
+\paragraph{Contact.}
+The two nonreference restitution laws are \((.24+.09u,.61-.04u)\) in world 0 and \((.95-.08u,.54+.05u)\) in world 1. Nonreference friction coefficients are \((.08,.22)\) and \((.43,.29)\), respectively. Independent uniform material and surface labels include a third reference choice each. Only the reference material displays a dial with restitution uniform on \([.12,.99]\). The reference surface is frictionless. All parents receive 12,288 examples with \(u\) uniform on \([.25,1]\) and \(t\) uniform on \([-1.3,1.3]\). Gaussian sensors of width .23 use nine centers for the normal and 15 for the tangent. A 40-unit tanh layer precedes the linear feature cut. The normal head is affine, and the tangent head has 48 then 32 tanh units. Training uses 2,300 Adam updates of size 128. The flat version receives both sensor banks, including two copies of the normal sensor, before the cut.
+
+Write the receiver's normal as \(n=hw+b_0\), let \(v=\operatorname{Cov}(n,h)/\operatorname{Var}(n)\), and assume positive calibration variance. Since \(vw=1\), the map \(P(h,z)=h+(z-hw-b_0)v\) restores the requested normal \(z\) exactly. Correction uses \(P(h,z)\). Shift uses \(P(h+F(U,z)-F(U,n),z)\), where \(U\) is the normal sensor and \(F\) regresses features on \([1,U,n,Un,n^2,Un^2,n^3]\). Both corrections have the same normal readout while their difference lies in its kernel. A regression on the same basis predicts the reference dial for replay. Both regressions use penalty \(10^{-6}\) and the receiver's own predictions. Ordinary ridge matching of features uses \(10^{-5}\). The decoder in Section~\ref{sec:design} is the flat world 1 model run with the inferred dial clipped to its physical range.
+
+\paragraph{Four paired comparisons.}
+The local protocol specified these four sign tests after pilots. The 95\% marginal percentile intervals resample 20 intact training blocks 10,000 times with seed 861, averaging directions first. The sign tests are exact, two-sided and Holm-adjusted jointly. The intervals target mean differences, whereas the tests count signs, so their conclusions can differ. Negative favors the first method.
+\begin{itemize}
+\item History MSE ratio, trained minus wide biased. With fixed ridge the mean is \(+.00191\), interval \([.00047,.00352]\). With GCV at 32 pairs it is \(-.01397\), interval \([-.02915,-.00367]\). Section~\ref{sec:budget} reports the sign tests.
+\item For tangent RMSE, wide shift minus correction averages \(-.02766\) in velocity units. Its interval is \([-.03204,-.02312]\). Flat replay minus ridge gives \(-.23532\), interval \([-.26075,-.21004]\). Both favor the first method in 20 of 20 blocks, with adjusted \(p=7.63\times 10^{-6}\) each.
+\end{itemize}
+
+\paragraph{Mixed difference.}
+The interaction measure is RMS of \(\widehat C-C\) divided by RMS of \(C\) within each block and direction. The 16-block follow-up uses the same resampling method separately. When every cell slides, \(C=-\operatorname{sign}(t)\Delta\mu\,\Delta n\). Clipping destroys this expression at a transition. The best additive fit to a four-cell tangent grid leaves a checkerboard residual with entries \(\pm C/4\) and MSE \(C^2/16\). Reducing mixed error below one can thus coincide with worse total error than the best additive fit to truth. A separate integrated check on 16 blocks uses pure routes \(\alpha=0,1\) and edits history and surface. Both routes meet the normal, tangent and main-effect limits and beat unit relative mixed error on all 16 in-range blocks. Only eight blocks pass with the mixed limit .75 and none with .50. No block has both routes beat the additive oracle on total tangent RMSE.
+
+\clearpage
+\paragraph{Measured data.}
+The public spreadsheet \citep{balls} supplies the 90 measurements at the two specified speeds. The dates put all five low-speed impacts before all five high-speed impacts for each specimen. We divide measured speeds by 11.5 m/s for model input and restore physical units for scoring. Missing distractors and tangent are set to zero. Each prediction averages over the five histories and eight independently fitted synthetic models before scoring. Table~\ref{tab:balls} omits the common specimen suffix. Folds with adjustment use the other balls' average coefficient error. Of the \(9!\) assignments of histories, 644 give lower frozen-bridge MSE than matching. That rank is descriptive because exchangeability is unverified.
+
+\section{Results by calibration split}
+\label{app:cal}
+Each split uses different models and draws, including five calibration batches per decoder of 512 paired speeds and two surfaces. Each calibration batch requests two independent coefficient draws per speed. Across the six splits there are 36 calibration and 18 evaluation decoders. Table~\ref{tab:decoders} identifies the clustering of failure. The inherited .002 padding is a sensitivity setting. It is neither a statistical confidence level nor an upper bound supplied by theory.
+
+\begin{table}[h]
+\caption{Coverage out of 15 observations per decoder and speed at .002 padding. Columns A, B and C denote distinct decoders within a row and the same decoders across the two speeds. Caps apply to writes. Budgets \(\tau\) use velocity units. New model identities are used in each row.}
+\label{tab:decoders}
+\centering
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+&&&\multicolumn{3}{c}{In range} &\multicolumn{3}{c}{Faster}\\
+\cmidrule(lr){4-6}\cmidrule(l){7-9}
+Split & \(\Lambda\) & \(\tau\) & A & B & C & A & B & C\\
+\midrule
+\tablebody{tables/decoders}
+\bottomrule
+\end{tabular}
+\end{table}
+
+For each mode, 72 of 90 cases per speed have a positive weight. In natural, clean and constant-leak order, mean absolute point errors on those positive cases are .0935, .0037 and .0634 in range. Positive calls number 13, 52 and 65. The corresponding guaranteed separations are 0, 36 and 36. At higher speeds, MAEs are .2912, .0055 and .0560, with 2, 7 and 9 positive calls. Of 37 nominal separations in each write mode only five satisfy the actual assumptions. In particular, the clean point error remains small while just 12 of the 90 clean sets cover their target.
+
+\paragraph{Access and chronology.}
+For the initial 216 and near-cap 288 cases, two separate AI scoring processes received the estimator, coded moments and the calibration data before being given any test labels. This separation was procedural. The generator had the labels and there was no independent timestamping. The repeated calibration is an open follow-up using fixed settings and does not claim analyst blinding. The public solver checks feasibility on decimal input values before rounding the endpoints. The archived floating-point scorer is included for replay. Both agree on the saved 504 decisions, though the old solver can lose a singleton interval to rounding. A user should include upstream measurement and rounding uncertainty in the budget.
+
+\clearpage
+\section{Analytic controls for the identity of a computation}
+\label{app:wires}
+Let the three candidate impulses be \(D=(1+q)u\), \(L=u(1+q)\) and \(S=(1+q_{\rm copy})u\). The first two use the same donor code and the third has a separate copy of the physical coefficient. The recipient subtracts \(u\) from the selected impulse for its normal speed and applies Eq.~\ref{eq:physical} to the tangent. For the natural observations \(D=L=S\). The seven circuits return \(D,L,S\), mixtures of \(D\) with \(L\) at weights .02, .08 and .25, or the median of the three. All compute and expose the same candidates.
+
+In a balanced pair consisting of a donor circuit and a local circuit, any decision rule observing only these candidates and the natural output sees identical inputs under opposite labels. Conditional on any such input, the probability of correct classification is one half for a rule forced to choose. Randomization independent of the label cannot improve this value. This is a statement about the balanced pair with specified access, not a bound on the unbalanced panel or on experiments with isolated interventions.
+
+For each block, 128 calibration pairs and 256 new test pairs are generated. Write each subset of donor, local and copy impulses to the partner value, using bit weights 1, 2 and 4 respectively. Denote the inferred impulse at mask \(m\) by \(P_m\), equal to inward speed plus mean normal output over the two friction settings. For the original background and partner-minus-original impulse \(\Delta\), the gain is
+\[
+ G=\frac{\avg{\Delta(P_1-P_0)}}{\avg{\Delta^2}} .
+\]
+After endpoint, isolation and physical consistency checks, the illustrative rule calls positive at \(G\geq .12\), negative at \(-.04\leq G\leq .04\), and abstains otherwise. It requires relative physical discrepancy at most .06 and endpoint tangent contrast at least .10 of the RMS impulse change. Without isolation evidence it abstains by default. With a leak into the local input at every mask, the local-only circuit delivers \(.25D_m+.75L_m\). This identity holds on every background and both friction settings, so no computation on that transcript can distinguish the circuits. The implemented checks, thresholds and additional controls appear in the benchmark protocols.
+
+\paragraph{Using the benchmark on a new system.}
+Choose a normal response in physical units and specify which two outputs could feed it. Measure both on matched launches before a write. A replacement should change the intended candidate while preserving the history, query and receiver context. Instrument the delivered inputs independently wherever possible. Record the discrepancy of the decoded response from known input signals on other models and operating conditions. Treat measured maxima as sensitivity parameters unless an independent argument supplies hard limits.
+
+State the minimum donor weight of interest and compare the available gap with Eq.~\ref{eq:separation} before interpreting an outcome. Fit one interval only over rows where the same selector and leakage fraction can be defended. Record incompatibilities and assess sensitivity to larger error budgets. If alternative routes or unintended changes cannot be ruled out, report the behavioral change alone. The interval cannot by itself justify attribution in a network whose routing is unknown.
+\end{document}

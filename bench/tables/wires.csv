@@ -1,0 +1,15 @@
+method,tp,tn,fp,fn,abstain
+cka,0,60,0,80,0
+code_edit,80,20,40,0,0
+damage,0,0,0,0,140
+direct,80,0,60,0,0
+factorial,40,60,0,20,20
+factorial_any,60,40,0,20,20
+leak,80,20,40,0,0
+noisy,40,60,0,20,20
+probe,80,0,60,0,0
+probe_uc,80,0,60,0,0
+shuffle,80,20,40,0,0
+stitch,80,0,60,0,0
+unverified,0,0,0,0,140
+zero,0,0,0,0,140
