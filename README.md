@@ -4,7 +4,6 @@
 
 When two models can predict the same rebound, which calculation does a stitched model use? A receiver can use a donor encoder's history while ignoring the donor head's prediction. Swapping that prediction between two collisions can help distinguish the routes. An unintended change to the receiver can also mimic a donor contribution exactly.
 
-**Status.** This is an AI-generated research draft for human review. The anonymous ICLR 2027 template has its standard review header. No conference submission or acceptance is claimed. This public repository identifies its owner. See the [AI use statement](paper/main.tex) for the scope of AI assistance. The draft requires human intellectual leadership, verification and writing before any submission.
 
 ## Main findings
 
